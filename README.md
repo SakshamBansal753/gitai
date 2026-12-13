@@ -1,6 +1,7 @@
 # GitAI: Agentic Natural Language Engine for Git & GitHub
 
-GitAI translates natural language commands into Git and GitHub operations. Built on the Model Context Protocol (FastMCP) and accelerated by Groq LPU inference, GitAI provides an interactive CLI and an embeddable Python SDK with zero database configuration required by end users.
+GitAI translates natural language commands into Git and GitHub operations. Built on the Model Context Protocol (FastMCP) and accelerated by Groq LPU inference, GitAI provides an interactive CLI and an embeddable Python SDK with zero database configuration required by end users
+
 
 ---
 
