@@ -1,6 +1,12 @@
 # GitAI: Agentic Natural Language Engine for Git & GitHub
 
-GitAI translates natural language commands into Git and GitHub operations. Built on the Model Context Protocol (FastMCP) and accelerated by Groq LPU inference, GitAI provides an interactive CLI and an embeddable Python SDK with zero database configuration required by end users
+[![PyPI version](https://img.shields.io/pypi/v/gitai-assistant.svg)](https://pypi.org/project/gitai-assistant/)
+[![Python 3.10+](https://img.shields.io/pypi/pyversions/gitai-assistant.svg)](https://pypi.org/project/gitai-assistant/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+GitAI translates natural language commands into Git and GitHub operations. Built on the **Model Context Protocol (`FastMCP`)** and accelerated by **Groq LPU inference**, GitAI provides an interactive CLI and an embeddable Python SDK with zero database configuration required by end users.
+
+> 📦 **Available on PyPI:** [`pip install gitai-assistant`](https://pypi.org/project/gitai-assistant/)
 
 
 ---
@@ -100,6 +106,7 @@ pip install git+https://github.com/SakshamBansal753/gitai.git
 ```bash
 git clone https://github.com/SakshamBansal753/gitai.git
 cd gitai
+cp .env.example .env   # Add your GROQ_API_KEY (or use gitai --set-groq-key)
 pip install -e .
 ```
 
