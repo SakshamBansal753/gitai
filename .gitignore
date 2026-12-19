@@ -13,6 +13,7 @@ __pycache__/
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # Chroma DB
 chroma_db/

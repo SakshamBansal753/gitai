@@ -3,17 +3,25 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gitai"
+name = "gitai-assistant"
 version = "0.1.4"
-description = "Natural language Git and GitHub assistant"
+description = "Agentic natural language Git and GitHub assistant powered by FastMCP and Groq"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
-    { name = "GitAI Team" }
+    { name = "Saksham Bansal" }
 ]
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["git", "github", "ai", "agent", "mcp", "fastmcp", "langchain", "groq", "cli"]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Operating System :: OS Independent",
     "Topic :: Software Development :: Version Control :: Git",
 ]
@@ -27,11 +35,23 @@ dependencies = [
     "python-dotenv>=1.0.1",
     "SQLAlchemy>=2.0.0",
     "cryptography>=42.0.0",
-    "psycopg[binary]>=3.1.0",
-    "psycopg-binary>=3.1.0",
-    "psycopg2-binary>=2.9.9",
-    "clerk-backend-api>=6.0.0"
 ]
+
+[project.optional-dependencies]
+postgres = [
+    "psycopg[binary]>=3.1.0",
+    "psycopg2-binary>=2.9.9",
+]
+rag = [
+    "langchain-chroma>=0.2.0",
+    "langchain-ollama>=0.2.0",
+    "chromadb>=0.5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/SakshamBansal753/gitai"
+Repository = "https://github.com/SakshamBansal753/gitai"
+Issues = "https://github.com/SakshamBansal753/gitai/issues"
 
 [project.scripts]
 gitai = "gitai.cli:run_cli"

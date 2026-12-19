@@ -11,18 +11,19 @@ GitAI translates natural language commands into Git and GitHub operations. Built
 flowchart TD
     User([Developer / Terminal / Python SDK]) --> CLI[GitAI CLI / Client SDK]
     
-    subgraph AuthLayer ["Authentication & Session Layer"]
+    subgraph AuthLayer ["Authentication & Encrypted Storage"]
         CLI --> Clerk[Clerk Browser Sign-In]
-        Clerk --> OAuth[GitHub OAuth Access Token]
+        Clerk --> Worker[Cloudflare Worker Auth Proxy]
+        Worker --> OAuth[GitHub OAuth Access Token]
         OAuth --> InMem[In-Memory Process Session]
-        OAuth --> NeonDB[(Neon PostgreSQL Serverless)]
+        OAuth --> LocalDB[(SQLite ~/.gitai/gitai.db - AES Fernet)]
     end
 
     subgraph CoreEngine ["GitAI Core Orchestrator"]
         CLI --> Orch[Orchestrator Engine]
         InMem -. Environment Variables .-> FastMCP_Subprocesses
         Orch --> Groq[Groq LPU Inference Router]
-        Groq --> Catalog[Tool Catalog & Semantic Selector]
+        Groq --> Catalog[Tool Catalog & Optional ChromaDB RAG]
     end
 
     subgraph FastMCP_Subprocesses ["FastMCP Stdio Transport Subprocesses"]
@@ -43,10 +44,10 @@ flowchart TD
 ## Core Subsystems
 
 ### 1. Natural Language Routing Engine
-GitAI routes user queries to the appropriate tools without requiring local vector database infrastructure:
-* **Tool Catalog**: A registry of 12 Git and GitHub actions defined using JSON schema specifications.
-* **LLM Reasoning**: Queries are interpreted by Groq models (`openai/gpt-oss-120b` with automatic failover to `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, and `llama-3.1-8b-instant`).
-* **Semantic Dispatch**: The orchestrator parses structured JSON decisions, validates argument types, and executes the designated tool via MCP clients.
+GitAI routes user queries to the appropriate tools out-of-the-box without requiring local vector database infrastructure:
+* **Tool Catalog & Optional RAG**: A registry of 12 Git and GitHub actions defined with JSON schemas in `tool_catalog.py`, with optional semantic retrieval via **ChromaDB** + **Ollama** (`nomic-embed-text`).
+* **LLM Reasoning & Multi-Model Failover**: Queries are interpreted by Groq models (`openai/gpt-oss-120b` with automatic failover across `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, `llama-3.1-8b-instant`, and `llama-3.3-70b-versatile`).
+* **Semantic Dispatch**: The orchestrator validates structured JSON tool decisions against the retrieved tool allowlist (`valid_tools`), normalizes arguments, and executes the tool via MCP clients.
 
 ### 2. FastMCP Tool Execution Subprocesses
 Operations are isolated into dedicated FastMCP servers:
@@ -54,31 +55,41 @@ Operations are isolated into dedicated FastMCP servers:
 * **`github_server.py`**: Interacts with the GitHub REST API for creating repositories, managing issues, listing remotes, and repository cleanup.
 * **Stdio Process Isolation**: Subprocesses run through `PythonStdioTransport`, receiving in-memory process credentials via environment mapping while operating independently of the main thread.
 
-### 3. Multi-User Authentication Pipeline
-* **OAuth Handshake**: Authentication is initiated locally on port `8787` using Clerk's browser interface.
-* **Secure Token Delegation**: Upon completion, GitHub OAuth tokens are captured directly into process memory.
-* **Zero Plaintext Files**: Tokens are never persisted to disk or plain configuration files. Tokens are stored in session memory and synchronized to Neon PostgreSQL.
+### 3. Zero-Secret OAuth2 Authentication Pipeline
+* **OAuth Handshake**: Authentication is initiated locally on port `8787` using Clerk's hosted browser sign-in flow.
+* **Serverless Auth Proxy**: Session exchange is delegated to an edge **Cloudflare Worker**, ensuring zero Clerk secret keys exist in client code.
+* **Secure Token Delegation**: Upon completion, GitHub OAuth tokens are captured directly into process memory and passed to child MCP servers via environment injection.
 
-### 4. Resilient Serverless Database Integration
-User sessions, active states, and repository associations are backed by Neon PostgreSQL:
-* **Connection Pooling**: SQLAlchemy poolers manage connection recycling and health pre-pings.
-* **Direct IP Hostaddr Fallback**: The client includes automated host resolution and fallback to address local ISP and router DNS resolution failures.
+### 4. Encrypted Local-First Storage
+User sessions and active GitHub profiles default to local **SQLite** (`~/.gitai/gitai.db`) via SQLAlchemy—requiring zero database setup or external network credentials:
+* **Encryption at Rest**: Stored GitHub OAuth tokens are encrypted using **AES-128-CBC + HMAC-SHA256** (`cryptography.fernet`) before persisting to the database.
+* **Optional PostgreSQL Support**: Power users can supply a custom `DATABASE_URL` (e.g., PostgreSQL) via `.env` or environment variables.
 
 ---
 
 ## Request Lifecycle
 
 1. **User Invocation**: The user enters a natural language query (e.g. `create repo backend at ./services`).
-2. **Session Verification**: The session state is checked in process memory and verified against Neon PostgreSQL.
-3. **Intent Normalization**: The orchestrator condenses conversational input into a standalone intent string.
+2. **Session Verification**: The session state is checked in process memory and verified against the local encrypted database.
+3. **Intent Normalization**: The orchestrator condenses conversational follow-ups into a standalone intent string.
 4. **Tool Resolution**: Available tools are presented to the Groq model, which selects the target tool and structured parameters.
-5. **MCP Dispatch**: The orchestrator sends the JSON-RPC call over standard input/output to the appropriate FastMCP server (`git_server` or `github_server`).
+5. **MCP Dispatch**: The orchestrator validates the tool name and sends the JSON-RPC call over standard input/output to the appropriate FastMCP server (`git_server` or `github_server`).
 6. **Execution**: The server executes the action via GitPython or PyGithub and returns a structured response.
 7. **Synthesis**: The output is formatted and displayed to the user via Rich markdown tables and logs.
 
 ---
 
 ## Installation
+
+### From PyPI
+```bash
+pip install gitai-assistant
+```
+
+*(Optional extras for PostgreSQL storage or local ChromaDB/Ollama vector search:)*
+```bash
+pip install "gitai-assistant[postgres,rag]"
+```
 
 ### From GitHub Repository
 ```bash
@@ -89,7 +100,7 @@ pip install git+https://github.com/SakshamBansal753/gitai.git
 ```bash
 git clone https://github.com/SakshamBansal753/gitai.git
 cd gitai
-pip install .
+pip install -e .
 ```
 
 ---
@@ -199,13 +210,13 @@ asyncio.run(main())
 
 ## Security Model
 
-1. **No Disk Tokens**: GitAI does not store OAuth tokens or GitHub keys in flat files (`.json`, `.txt`) on disk.
-2. **Ephemeral Process Environment**: Credentials live in process memory during active CLI sessions and are shared with child MCP workers via isolated standard IO handles.
-3. **Database Safeguards**: Tokens saved to the central Neon database allow cross-session retrieval while keeping the local client lightweight and stateless.
-4. **Encrypted Transport**: All communication with Groq, Clerk, Neon PostgreSQL, and GitHub APIs occurs exclusively over TLS 1.3 / HTTPS.
+1. **Zero Secret Keys in Source**: Clerk OAuth token exchange is handled via a serverless Cloudflare Worker proxy; no backend secret keys or database passwords exist in client code.
+2. **Ephemeral Process Environment**: Credentials live in process memory during active CLI sessions and are shared with child MCP workers via isolated stdio transport.
+3. **Encrypted Storage at Rest**: OAuth tokens stored in `~/.gitai/gitai.db` are encrypted using AES-128-CBC + HMAC-SHA256 (`cryptography.fernet`).
+4. **Encrypted Transport**: All communication with Groq, Clerk, the auth proxy, and GitHub APIs occurs exclusively over HTTPS.
 
 ---
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
