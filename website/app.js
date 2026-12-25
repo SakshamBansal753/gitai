@@ -764,6 +764,176 @@
   }
 
   /* ------------------------------------------------------------------------
+     GSAP 3.12 + ScrollTrigger Motion Choreography
+     Progressive enhancement: falls back cleanly to CSS if GSAP is absent
+     ------------------------------------------------------------------------ */
+  function initGsapAnimations() {
+    if (!window.gsap || reducedMotion) return;
+    const gsap = window.gsap;
+    const hasST = Boolean(window.ScrollTrigger);
+    if (hasST) gsap.registerPlugin(window.ScrollTrigger);
+
+    document.documentElement.classList.add("gsap-ready");
+
+    // 1. Editorial Hero Timeline Entrance
+    const heroItems = document.querySelectorAll(".hero-reveal");
+    if (heroItems.length) {
+      gsap.fromTo(
+        heroItems,
+        { y: 28, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.78,
+          ease: "power3.out",
+          stagger: 0.085,
+          clearProps: "transform",
+        }
+      );
+    }
+
+    if (!hasST) return;
+
+    // 2. Hero Grid Subtle Scroll Parallax
+    const heroEl = document.querySelector(".hero");
+    if (heroEl) {
+      gsap.to(heroEl, {
+        backgroundPositionY: "84px",
+        ease: "none",
+        scrollTrigger: {
+          trigger: heroEl,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+    }
+
+    // 3. Scroll-linked 3D Camera Tilt & Spin
+    const stage3d = document.getElementById("model-3d");
+    if (stage3d && window.GITAI_3D) {
+      window.ScrollTrigger.create({
+        trigger: stage3d,
+        start: "top bottom",
+        end: "bottom top",
+        scrub: true,
+        onUpdate: (self) => window.GITAI_3D.setScrollProgress(self.progress),
+      });
+    }
+
+    // 4. Staggered Section Reveals
+    const staggerGroups = [
+      { sel: ".metric-cell", y: 22, stagger: 0.07 },
+      { sel: ".pillar-card", y: 28, stagger: 0.1 },
+      { sel: ".arch-step", x: -18, y: 0, stagger: 0.055 },
+      { sel: ".tool-card", y: 24, stagger: 0.045 },
+      { sel: ".sec-card", y: 24, stagger: 0.08 },
+      { sel: ".model-node", y: 20, stagger: 0.07 },
+      { sel: ".docs-section", y: 20, stagger: 0.06 },
+    ];
+
+    staggerGroups.forEach(({ sel, x = 0, y = 24, stagger = 0.07 }) => {
+      const nodes = document.querySelectorAll(sel);
+      if (!nodes.length) return;
+      if (sel === ".docs-section") {
+        nodes.forEach((node) => {
+          gsap.fromTo(
+            node,
+            { y, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.58,
+              ease: "power2.out",
+              clearProps: "transform",
+              scrollTrigger: { trigger: node, start: "top 90%", once: true },
+            }
+          );
+        });
+        return;
+      }
+
+      const parent = nodes[0].parentElement;
+      gsap.fromTo(
+        nodes,
+        { x, y, opacity: 0 },
+        {
+          x: 0,
+          y: 0,
+          opacity: 1,
+          duration: 0.65,
+          ease: "power3.out",
+          stagger,
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: parent,
+            start: "top 86%",
+            once: true,
+          },
+        }
+      );
+    });
+
+    // 5. Standalone Editorial Frame Reveals
+    [".stage3d-copy", ".stage3d-frame", ".arch-detail-panel", ".compare-box", ".failover-band", ".code-window", ".cta-inner"].forEach(
+      (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return;
+        gsap.fromTo(
+          el,
+          { y: 26, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.72,
+            ease: "power3.out",
+            clearProps: "transform",
+            scrollTrigger: { trigger: el, start: "top 88%", once: true },
+          }
+        );
+      }
+    );
+
+    // 6. Tactile Micro-Interactions on Switches
+    document.querySelectorAll("[data-3d-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const frame = document.querySelector(".stage3d-frame");
+        if (frame) {
+          gsap.fromTo(frame, { scale: 0.985 }, { scale: 1, duration: 0.38, ease: "back.out(1.8)", clearProps: "transform" });
+        }
+        if (window.GITAI_3D) window.GITAI_3D.pulse();
+      });
+    });
+
+    document.querySelectorAll(".code-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pre = document.getElementById("code-switcher-pre");
+        if (pre) {
+          gsap.fromTo(pre, { opacity: 0.35, y: 8 }, { opacity: 1, y: 0, duration: 0.32, ease: "power2.out", clearProps: "transform" });
+        }
+      });
+    });
+
+    document.querySelectorAll(".arch-step").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const title = document.getElementById("arch-detail-title");
+        if (title) {
+          gsap.fromTo(title, { opacity: 0.2, y: 10 }, { opacity: 1, y: 0, duration: 0.34, ease: "power2.out", clearProps: "transform" });
+        }
+      });
+    });
+
+    document.querySelectorAll(".compare-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rows = document.querySelectorAll(".compare-row");
+        if (rows.length) {
+          gsap.fromTo(rows, { x: -12, opacity: 0.2 }, { x: 0, opacity: 1, duration: 0.32, stagger: 0.05, ease: "power2.out", clearProps: "transform" });
+        }
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      Boot
      ------------------------------------------------------------------------ */
   document.addEventListener("DOMContentLoaded", () => {
@@ -777,5 +947,6 @@
     initFailover();
     initCodeSwitcher();
     initDocsHub();
+    initGsapAnimations();
   });
 })();

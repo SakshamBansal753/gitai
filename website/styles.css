@@ -2378,3 +2378,208 @@ kbd {
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   GSAP Progressive Enhancement Overrides
+   Prevents CSS keyframes from fighting GSAP ScrollTrigger timelines
+   ========================================================================== */
+html.gsap-ready .hero-reveal,
+html.gsap-ready .reveal {
+  animation: none;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* ==========================================================================
+   Interactive Lightweight 3D Stage Section
+   ========================================================================== */
+.stage3d-band {
+  background: var(--charcoal);
+  color: var(--chalk);
+  padding: clamp(64px, 7.5vw, 102px) 0;
+  border-bottom: 1px solid var(--charcoal-line);
+  position: relative;
+  overflow: hidden;
+}
+
+.stage3d-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  gap: clamp(28px, 4vw, 52px);
+  align-items: center;
+}
+
+.stage3d-copy .section-heading {
+  color: var(--chalk);
+}
+
+.stage3d-copy .section-lead {
+  color: var(--chalk-2);
+}
+
+.stage3d-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 26px;
+}
+
+.stage3d-mode-btn {
+  font-family: var(--font-mono);
+  font-size: 11.8px;
+  padding: 9px 14px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--charcoal-line);
+  background: var(--charcoal-surface);
+  color: var(--chalk-2);
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms var(--ease-out);
+}
+
+.stage3d-mode-btn:hover {
+  border-color: var(--vermilion);
+  color: var(--ivory);
+  transform: translateY(-1px);
+}
+
+.stage3d-mode-btn.active {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: var(--ivory);
+}
+
+.stage3d-legend {
+  display: grid;
+  gap: 10px;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--charcoal-line);
+  font-family: var(--font-mono);
+  font-size: 11.6px;
+  color: var(--chalk-2);
+}
+
+.stage3d-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-dot.vermilion { background: var(--vermilion); }
+.legend-dot.ochre { background: var(--ochre-light); }
+.legend-dot.chalk { background: var(--chalk); }
+
+.stage3d-frame {
+  background: #12100e;
+  border: 1px solid var(--charcoal-line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.36);
+}
+
+.stage3d-hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  background: var(--charcoal-surface);
+  border-bottom: 1px solid var(--charcoal-line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--chalk-muted);
+}
+
+.stage3d-hud-top .hud-title {
+  color: var(--chalk);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--vermilion);
+  box-shadow: 0 0 0 4px rgba(217, 65, 38, 0.22);
+}
+
+.stage3d-canvas-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 300px;
+  background-image:
+    linear-gradient(to right, rgba(244, 240, 232, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 240, 232, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+#gitai-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#gitai-3d-canvas.grabbing {
+  cursor: grabbing;
+}
+
+.stage3d-hud-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--charcoal-surface);
+  border-top: 1px solid var(--charcoal-line);
+  font-family: var(--font-mono);
+  font-size: 10.8px;
+  color: var(--chalk-muted);
+}
+
+.stage3d-hud-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.hud-btn {
+  font-family: var(--font-mono);
+  font-size: 10.8px;
+  padding: 4px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--charcoal-line);
+  background: var(--charcoal-elevated);
+  color: var(--chalk-2);
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+}
+
+.hud-btn:hover {
+  border-color: var(--vermilion);
+  color: var(--ivory);
+  background: var(--vermilion);
+}
+
+@media (max-width: 1080px) {
+  .stage3d-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .stage3d-canvas-wrap {
+    aspect-ratio: 4 / 3;
+    min-height: 260px;
+  }
+}

@@ -8,7 +8,9 @@ A standalone, zero-build static frontend for marketing and documenting **`gitai-
 - `docs.html` — Complete documentation hub with sticky sidebar scroll-spy, instant search/filter, full installation & environment variable reference, CLI & Python SDK guides, all 12 MCP tool parameter schemas, architecture internals, security model, and FAQ accordion.
 - `styles.css` — Custom Swiss editorial design system (warm archival paper `#F6F3EE`, espresso charcoal `#181614`, international vermilion `#D94126`, antique ochre `#B57718`). Zero dark blue, zero light green, zero generic AI gradients.
 - `data.js` — Single source of truth synced directly with `gitai/` source modules.
-- `app.js` — Vanilla ES JavaScript interactivity & scroll animations (zero dependencies, respects `prefers-reduced-motion`).
+- `app.js` — Vanilla ES JavaScript interactivity + **GSAP 3.12.5 & ScrollTrigger** motion choreography (respects `prefers-reduced-motion`).
+- `scene3d.js` — Ultra-lightweight interactive 3D procedural sculpture engine (**6.4 KB gzipped**, 0 KB external `.glb` downloads, drag-to-orbit 360° + scroll-linked tilt, 3 modes: DAG Core, MCP Cube, Failover Orbit).
+- `vendor/` — Self-hosted `gsap.min.js` (28.1 KB gzipped) & `ScrollTrigger.min.js` (17.6 KB gzipped) for instant load and strict `script-src 'self'` CSP compatibility.
 - `_headers` & `vercel.json` — Production HTTP security headers (CSP with `frame-ancestors 'none'`, `X-Frame-Options`, `X-Content-Type-Options`, HSTS, COOP, CORP, `Permissions-Policy`) for Netlify, Cloudflare Pages, and Vercel.
 
 ## Run Locally
