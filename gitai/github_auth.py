@@ -6,6 +6,7 @@ Token priority: Clerk-issued token (if logged in) > GITHUB_TOKEN environment var
 """
 
 import os
+from urllib.parse import quote, urlparse, urlunparse
 from dotenv import load_dotenv
 from github import Github, Auth
 
@@ -30,7 +31,22 @@ def get_client() -> Github:
 
 
 def get_authed_clone_url(clone_url: str) -> str:
+    """
+    Injects the active GitHub OAuth token strictly into HTTPS GitHub clone URLs
+    to prevent leaking credentials to non-GitHub hosts or insecure HTTP endpoints.
+    """
+    parsed = urlparse(clone_url.strip())
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or host != "github.com":
+        raise ValueError(f"Refusing to attach credentials to untrusted clone URL: {clone_url!r}")
+    if parsed.username or parsed.password:
+        raise ValueError("Clone URL must not already contain embedded credentials.")
+
     token = get_token()
-    if token:
-        return clone_url.replace("https://", f"https://{token}@")
-    return clone_url
+    if not token:
+        return clone_url
+
+    netloc = f"x-access-token:{quote(token, safe='')}@{host}"
+    if parsed.port:
+        netloc = f"{netloc}:{parsed.port}"
+    return urlunparse(("https", netloc, parsed.path, parsed.params, parsed.query, ""))

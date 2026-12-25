@@ -1,14 +1,23 @@
-# signin_page.py
+# gitai/signin_page.py
 """
 Builds the local sign-in HTML page using Clerk's official <SignIn /> prebuilt
 component, loaded via the CDN <script> tag method.
-Supports multi-user authentication, confirmation, and account switching.
+Hardened against reflected/DOM XSS, clickjacking, and cross-origin CSRF.
 """
+
+import html
+
+try:
+    from .security import validate_clerk_publishable_key, validate_hostname
+except (ImportError, ValueError):
+    from security import validate_clerk_publishable_key, validate_hostname
 
 SIGNIN_HTML_TEMPLATE = """<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>GitAI Sign In</title>
   <style>
     body {{
@@ -18,33 +27,33 @@ SIGNIN_HTML_TEMPLATE = """<!doctype html>
       align-items: center;
       min-height: 100vh;
       margin: 0;
-      background: #0d1117;
-      color: #c9d1d9;
+      background: #181614;
+      color: #f4f0e8;
     }}
     #app {{
       text-align: center;
       max-width: 440px;
       width: 100%;
       padding: 32px;
-      background: #161b22;
-      border: 1px solid #30363d;
+      background: #23201d;
+      border: 1px solid #3a342e;
       border-radius: 12px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }}
     h2 {{
       margin-top: 0;
       margin-bottom: 8px;
-      color: #58a6ff;
+      color: #f4f0e8;
     }}
     p.subtitle {{
-      color: #8b949e;
+      color: #aba195;
       font-size: 14px;
       margin-top: 0;
       margin-bottom: 24px;
     }}
     .user-card {{
-      background: #21262d;
-      border: 1px solid #30363d;
+      background: #2c2824;
+      border: 1px solid #3a342e;
       border-radius: 8px;
       padding: 16px;
       margin-bottom: 20px;
@@ -57,7 +66,7 @@ SIGNIN_HTML_TEMPLATE = """<!doctype html>
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: #30363d;
+      background: #3a342e;
       object-fit: cover;
     }}
     .user-info {{
@@ -66,14 +75,14 @@ SIGNIN_HTML_TEMPLATE = """<!doctype html>
     }}
     .user-name {{
       font-weight: 600;
-      color: #f0f6fc;
+      color: #fcfbf8;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }}
     .user-email {{
       font-size: 12px;
-      color: #8b949e;
+      color: #aba195;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -84,7 +93,7 @@ SIGNIN_HTML_TEMPLATE = """<!doctype html>
       padding: 10px 16px;
       border-radius: 6px;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       border: none;
       box-sizing: border-box;
@@ -92,42 +101,54 @@ SIGNIN_HTML_TEMPLATE = """<!doctype html>
       transition: background 0.15s;
     }}
     .btn-primary {{
-      background: #238636;
-      color: #ffffff;
+      background: #d94126;
+      color: #fcfbf8;
     }}
     .btn-primary:hover {{
-      background: #2ea043;
+      background: #b63119;
     }}
     .btn-secondary {{
-      background: #21262d;
-      color: #c9d1d9;
-      border: 1px solid #30363d;
+      background: #2c2824;
+      color: #f4f0e8;
+      border: 1px solid #4a423b;
     }}
     .btn-secondary:hover {{
-      background: #30363d;
+      background: #3a342e;
     }}
     #status {{
       margin-top: 16px;
       font-size: 13px;
-      color: #8b949e;
+      color: #e0a955;
+    }}
+    .complete-title {{
+      color: #fcfbf8;
+      margin-bottom: 8px;
+    }}
+    .complete-sub {{
+      color: #aba195;
+      font-size: 14px;
+    }}
+    .complete-note {{
+      color: #e0a955;
+      font-size: 13px;
     }}
   </style>
 </head>
-<body>
+<body data-csrf-nonce="{csrf_nonce}">
   <div id="app">
     <h2>GitAI Sign In</h2>
     <p class="subtitle">Authenticate with your GitHub account for this CLI session.</p>
-    
+
     <div id="user-prompt" style="display: none;">
       <div class="user-card">
-        <img id="avatar-img" class="avatar" src="" alt="avatar" />
+        <img id="avatar-img" class="avatar" src="" alt="avatar" referrerpolicy="no-referrer" />
         <div class="user-info">
           <div id="user-display-name" class="user-name"></div>
           <div id="user-display-email" class="user-email"></div>
         </div>
       </div>
-      <button class="btn btn-primary" onclick="confirmCurrentAccount()">Continue as this user</button>
-      <button class="btn btn-secondary" onclick="switchAccount()">Sign in with different account</button>
+      <button type="button" id="btn-confirm" class="btn btn-primary">Continue as this user</button>
+      <button type="button" id="btn-switch" class="btn btn-secondary">Sign in with different account</button>
     </div>
 
     <div id="sign-in"></div>
@@ -150,86 +171,146 @@ SIGNIN_HTML_TEMPLATE = """<!doctype html>
   ></script>
 
   <script>
-    window.addEventListener('load', async function () {{
-      await Clerk.load({{
-        ui: {{ ClerkUI: window.__internal_ClerkUICtor }},
-      }});
+    (function () {{
+      "use strict";
+      const csrfNonce = document.body.getAttribute('data-csrf-nonce') || '';
 
-      if (Clerk.isSignedIn) {{
-        showUserConfirmation();
-      }} else {{
+      function safeImageUrl(url) {{
+        if (!url || typeof url !== 'string') return '';
+        try {{
+          const parsed = new URL(url, window.location.origin);
+          if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {{
+            return parsed.href;
+          }}
+        }} catch (_) {{}}
+        return '';
+      }}
+
+      function setStatus(text) {{
+        const statusEl = document.getElementById('status');
+        statusEl.textContent = text;
+      }}
+
+      function showCompletion(username) {{
+        const app = document.getElementById('app');
+        app.textContent = '';
+
+        const h2 = document.createElement('h2');
+        h2.className = 'complete-title';
+        h2.textContent = 'GitAI Login Complete';
+
+        const p1 = document.createElement('p');
+        p1.className = 'complete-sub';
+        p1.appendChild(document.createTextNode('Signed in as '));
+        const b = document.createElement('b');
+        b.textContent = username;
+        p1.appendChild(b);
+        p1.appendChild(document.createTextNode('.'));
+
+        const p2 = document.createElement('p');
+        p2.className = 'complete-note';
+        p2.textContent = 'Details verified safely. You can return to your terminal.';
+
+        app.appendChild(h2);
+        app.appendChild(p1);
+        app.appendChild(p2);
+      }}
+
+      function showUserConfirmation() {{
+        const user = Clerk.user;
+        const name = user.fullName || user.username || 'User';
+        const email = user.primaryEmailAddress ? user.primaryEmailAddress.emailAddress : '';
+        const avatar = safeImageUrl(user.imageUrl);
+
+        document.getElementById('user-display-name').textContent = name;
+        document.getElementById('user-display-email').textContent = email;
+        const img = document.getElementById('avatar-img');
+        if (avatar) {{
+          img.src = avatar;
+          img.style.display = 'block';
+        }} else {{
+          img.removeAttribute('src');
+          img.style.display = 'none';
+        }}
+
+        document.getElementById('user-prompt').style.display = 'block';
+        document.getElementById('sign-in').style.display = 'none';
+      }}
+
+      function renderSignInForm() {{
+        document.getElementById('user-prompt').style.display = 'none';
+        const signInDiv = document.getElementById('sign-in');
+        signInDiv.style.display = 'block';
+        Clerk.mountSignIn(signInDiv);
+
+        const interval = setInterval(async () => {{
+          if (Clerk.isSignedIn) {{
+            clearInterval(interval);
+            await notifyServer();
+          }}
+        }}, 1000);
+      }}
+
+      async function switchAccount() {{
+        setStatus('Signing out previous account...');
+        await Clerk.signOut();
+        setStatus('');
         renderSignInForm();
       }}
-    }});
 
-    function showUserConfirmation() {{
-      const user = Clerk.user;
-      const name = user.fullName || user.username || 'User';
-      const email = user.primaryEmailAddress ? user.primaryEmailAddress.emailAddress : '';
-      const avatar = user.imageUrl || '';
+      async function notifyServer() {{
+        document.getElementById('user-prompt').style.display = 'none';
+        document.getElementById('sign-in').style.display = 'none';
+        setStatus('Completing secure authentication...');
 
-      document.getElementById('user-display-name').innerText = name;
-      document.getElementById('user-display-email').innerText = email;
-      if (avatar) {{
-        document.getElementById('avatar-img').src = avatar;
-        document.getElementById('avatar-img').style.display = 'block';
-      }} else {{
-        document.getElementById('avatar-img').style.display = 'none';
+        const sessionId = Clerk.session.id;
+        const params = new URLSearchParams({{
+          session_id: sessionId,
+          state: csrfNonce,
+        }});
+        const res = await fetch('/capture?' + params.toString(), {{
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+        }});
+
+        if (!res.ok) {{
+          setStatus('Login verification failed. Please retry from your terminal.');
+          return;
+        }}
+
+        const user = Clerk.user;
+        const username = user.username || user.firstName || 'user';
+        showCompletion(username);
       }}
 
-      document.getElementById('user-prompt').style.display = 'block';
-      document.getElementById('sign-in').style.display = 'none';
-    }}
+      document.getElementById('btn-confirm').addEventListener('click', notifyServer);
+      document.getElementById('btn-switch').addEventListener('click', switchAccount);
 
-    function renderSignInForm() {{
-      document.getElementById('user-prompt').style.display = 'none';
-      const signInDiv = document.getElementById('sign-in');
-      signInDiv.style.display = 'block';
-      Clerk.mountSignIn(signInDiv);
+      window.addEventListener('load', async function () {{
+        await Clerk.load({{
+          ui: {{ ClerkUI: window.__internal_ClerkUICtor }},
+        }});
 
-      const interval = setInterval(async () => {{
         if (Clerk.isSignedIn) {{
-          clearInterval(interval);
-          await notifyServer();
+          showUserConfirmation();
+        }} else {{
+          renderSignInForm();
         }}
-      }}, 1000);
-    }}
-
-    async function confirmCurrentAccount() {{
-      await notifyServer();
-    }}
-
-    async function switchAccount() {{
-      document.getElementById('status').innerText = 'Signing out previous account...';
-      await Clerk.signOut();
-      document.getElementById('status').innerText = '';
-      renderSignInForm();
-    }}
-
-    async function notifyServer() {{
-      document.getElementById('user-prompt').style.display = 'none';
-      document.getElementById('sign-in').style.display = 'none';
-      document.getElementById('status').innerHTML =
-        '<div style="color:#58a6ff; margin-bottom:12px;">Saving & verifying in database...</div>';
-
-      const sessionId = Clerk.session.id;
-      await fetch('/capture?session_id=' + encodeURIComponent(sessionId));
-
-      const user = Clerk.user;
-      const username = user.username || user.firstName || 'user';
-      document.getElementById('app').innerHTML =
-        '<h2 style="color:#3fb950; margin-bottom: 8px;">GitAI Login Complete</h2>' +
-        '<p style="color:#8b949e">Signed in as <b>' + username + '</b>.</p>' +
-        '<p style="color:#58a6ff; font-size: 13px;">Details verified in database. You can return to your terminal.</p>';
-    }}
+      }});
+    }})();
   </script>
 </body>
 </html>
 """
 
 
-def build_signin_html(publishable_key: str, frontend_api: str) -> str:
+def build_signin_html(publishable_key: str, frontend_api: str, csrf_nonce: str = "") -> str:
+    safe_pk = html.escape(validate_clerk_publishable_key(publishable_key), quote=True)
+    safe_domain = html.escape(validate_hostname(frontend_api), quote=True)
+    safe_nonce = html.escape(str(csrf_nonce or ""), quote=True)
     return SIGNIN_HTML_TEMPLATE.format(
-        publishable_key=publishable_key,
-        frontend_api=frontend_api,
+        publishable_key=safe_pk,
+        frontend_api=safe_domain,
+        csrf_nonce=safe_nonce,
     )

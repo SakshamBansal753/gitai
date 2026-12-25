@@ -14,10 +14,22 @@ try:
     from .repo_registry import resolve_repo_path, register_repo
     from . import config
     from .github_auth import get_token, get_authed_clone_url
+    from .security import (
+        redact_secrets,
+        safe_join_repo,
+        validate_git_ref,
+        validate_github_identifier,
+    )
 except (ImportError, ValueError):
     from repo_registry import resolve_repo_path, register_repo
     import config
     from github_auth import get_token, get_authed_clone_url
+    from security import (
+        redact_secrets,
+        safe_join_repo,
+        validate_git_ref,
+        validate_github_identifier,
+    )
 
 mcp = FastMCP("git_server")
 
@@ -53,6 +65,7 @@ def create_file(
         repo = Repo(repo_path)
 
         if branch:
+            branch = validate_git_ref(branch)
             if repo.active_branch.name != branch:
                 if branch in repo.heads:
                     repo.heads[branch].checkout()
@@ -60,7 +73,7 @@ def create_file(
                     repo.create_head(branch)
                     repo.heads[branch].checkout()
 
-        file_full_path = os.path.join(repo_path, file_name)
+        file_full_path = safe_join_repo(repo_path, file_name)
         os.makedirs(os.path.dirname(file_full_path), exist_ok=True)
 
         with open(file_full_path, "w", encoding="utf-8") as f:
@@ -88,7 +101,7 @@ def create_file(
 
         return result
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 @mcp.tool()
@@ -113,6 +126,7 @@ def add_files_to_branch(
 
         repo = Repo(repo_path)
 
+        branch = validate_git_ref(branch)
         if repo.active_branch.name != branch:
             if branch in repo.heads:
                 repo.heads[branch].checkout()
@@ -122,7 +136,7 @@ def add_files_to_branch(
 
         resolved_files = []
         for f in files:
-            full_path = os.path.join(repo_path, f)
+            full_path = safe_join_repo(repo_path, f)
 
             if not os.path.exists(full_path):
                 os.makedirs(os.path.dirname(full_path), exist_ok=True)
@@ -131,7 +145,7 @@ def add_files_to_branch(
 
             if os.path.isdir(full_path):
                 for root, _, filenames in os.walk(full_path):
-                    if ".git" in root:
+                    if ".git" in root.split(os.sep):
                         continue
                     for fname in filenames:
                         rel_path = os.path.relpath(os.path.join(root, fname), repo_path)
@@ -156,7 +170,7 @@ def add_files_to_branch(
 
         return res
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 @mcp.tool()
@@ -185,6 +199,9 @@ def get_repo_status(repo_name: str = "", repo_path: str = "") -> dict:
 def clone_repository(repo_name: str, owner: str = "", local_path: str = "") -> dict:
     """Clone a GitHub repository by name into the GitAI workspace and register it locally."""
     try:
+        repo_name = validate_github_identifier(repo_name, "repo_name")
+        if owner:
+            owner = validate_github_identifier(owner, "owner")
         gh = _get_authed_client()
 
         if owner:
@@ -225,14 +242,16 @@ def clone_repository(repo_name: str, owner: str = "", local_path: str = "") -> d
     except PermissionError as e:
         return {"status": "error", "message": str(e)}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 @mcp.tool()
 def get_branches(repo_name: str, owner: str = "") -> dict:
     """List all branches of a GitHub repository directly from GitHub."""
     try:
+        repo_name = validate_github_identifier(repo_name, "repo_name")
         if owner:
+            owner = validate_github_identifier(owner, "owner")
             gh = _get_authed_client() if get_token() else Github()
             full_name = f"{owner}/{repo_name}"
         else:
@@ -252,13 +271,18 @@ def get_branches(repo_name: str, owner: str = "") -> dict:
     except PermissionError as e:
         return {"status": "error", "message": str(e)}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 @mcp.tool()
 def merge_branch(repo_name: str, source_branch: str, target_branch: str, owner: str = "") -> dict:
     """Merge source_branch into target_branch in a local repository and push to GitHub."""
     try:
+        repo_name = validate_github_identifier(repo_name, "repo_name")
+        source_branch = validate_git_ref(source_branch)
+        target_branch = validate_git_ref(target_branch)
+        if owner:
+            owner = validate_github_identifier(owner, "owner")
         gh = _get_authed_client()
         repo_path = resolve_repo_path(repo_name)
 
@@ -287,18 +311,18 @@ def merge_branch(repo_name: str, source_branch: str, target_branch: str, owner: 
 
         if source_branch not in repo.heads:
             if source_branch in [r.name.split("/")[-1] for r in repo.remote().refs]:
-                repo.git.checkout("-b", source_branch, f"origin/{source_branch}")
+                repo.git.checkout("-b", source_branch, "--", f"origin/{source_branch}")
             else:
                 return {"status": "error", "message": f"source branch '{source_branch}' does not exist"}
 
         if target_branch not in repo.heads:
             if target_branch in [r.name.split("/")[-1] for r in repo.remote().refs]:
-                repo.git.checkout("-b", target_branch, f"origin/{target_branch}")
+                repo.git.checkout("-b", target_branch, "--", f"origin/{target_branch}")
             else:
                 return {"status": "error", "message": f"target branch '{target_branch}' does not exist"}
 
         repo.heads[target_branch].checkout()
-        merge_output = repo.git.merge(source_branch)
+        merge_output = repo.git.merge("--", source_branch)
 
         push_info = repo.remotes.origin.push(refspec=f"{target_branch}:{target_branch}")
         push_summary = [str(info.summary) for info in push_info]
@@ -314,9 +338,9 @@ def merge_branch(repo_name: str, source_branch: str, target_branch: str, owner: 
     except PermissionError as e:
         return {"status": "error", "message": str(e)}
     except GitCommandError as e:
-        return {"status": "error", "message": f"merge conflict or push failure: {str(e)}"}
+        return {"status": "error", "message": f"merge conflict or push failure: {redact_secrets(e, [get_token()])}"}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 if __name__ == "__main__":

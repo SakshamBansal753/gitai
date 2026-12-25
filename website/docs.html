@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Documentation — GitAI (gitai-assistant)</title>
+  <meta name="description" content="Complete installation, CLI, Python SDK, 12-tool MCP reference, environment variables, architecture, and security documentation for gitai-assistant v0.1.4." />
+  <meta name="theme-color" content="#F6F3EE" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181614'/%3E%3Cpath d='M10 10v12M10 16h8a4 4 0 0 0 4-4v-2' stroke='%23F4F0E8' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='10' cy='10' r='2.5' fill='%23D94126'/%3E%3Ccircle cx='22' cy='10' r='2.5' fill='%23F4F0E8'/%3E%3Ccircle cx='10' cy='22' r='2.5' fill='%23F4F0E8'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="site-nav" id="site-nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" aria-label="GitAI Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M6 6v12M6 12h8a4 4 0 0 0 4-4V6" stroke="#F4F0E8" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="6" cy="6" r="2.2" fill="#D94126" />
+            <circle cx="18" cy="6" r="2.2" fill="#F4F0E8" />
+            <circle cx="6" cy="18" r="2.2" fill="#F4F0E8" />
+          </svg>
+        </span>
+        <span>GitAI</span>
+        <span class="brand-version">Docs · v0.1.4</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html">Overview</a>
+        <a href="index.html#architecture">Architecture</a>
+        <a href="#tools-reference">Tools</a>
+        <a href="#sdk-reference">SDK</a>
+        <a href="docs.html" class="active">Documentation</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="https://github.com/SakshamBansal753/gitai" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">GitHub</a>
+        <a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">PyPI ↗</a>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-drawer" aria-label="Mobile Navigation">
+    <a href="index.html">← Back to Marketing Home</a>
+    <a href="#installation">Installation</a>
+    <a href="#configuration">Configuration</a>
+    <a href="#cli-reference">CLI Reference</a>
+    <a href="#sdk-reference">Python SDK</a>
+    <a href="#tools-reference">12-Tool Reference</a>
+    <a href="#security">Security Model</a>
+    <a href="#faq">Troubleshooting</a>
+  </nav>
+
+  <button type="button" class="docs-mobile-toggle" id="docs-mobile-toggle" aria-expanded="false" aria-controls="docs-sidebar">
+    ☰ Sections
+  </button>
+
+  <div class="docs-shell">
+    <!-- Sticky Sidebar Navigation -->
+    <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sections">
+      <label class="docs-search" aria-label="Filter docs and tools">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input type="search" id="docs-search-input" placeholder="Filter sections or tools..." />
+      </label>
+
+      <div class="docs-nav-group">
+        <div class="docs-nav-label">Getting Started</div>
+        <a href="#overview" class="docs-nav-link active">Overview</a>
+        <a href="#installation" class="docs-nav-link">Installation</a>
+        <a href="#configuration" class="docs-nav-link">Configuration &amp; Keys</a>
+        <a href="#env-vars" class="docs-nav-link">Environment Variables</a>
+      </div>
+
+      <div class="docs-nav-group">
+        <div class="docs-nav-label">Usage</div>
+        <a href="#cli-reference" class="docs-nav-link">CLI Reference</a>
+        <a href="#sdk-reference" class="docs-nav-link">Python SDK</a>
+        <a href="#tools-reference" class="docs-nav-link">12-Tool MCP Reference</a>
+      </div>
+
+      <div class="docs-nav-group">
+        <div class="docs-nav-label">Internals</div>
+        <a href="#architecture" class="docs-nav-link">Routing &amp; Guardrails</a>
+        <a href="#security" class="docs-nav-link">Auth &amp; Security Model</a>
+        <a href="#faq" class="docs-nav-link">Troubleshooting &amp; FAQ</a>
+      </div>
+    </aside>
+
+    <!-- Main Documentation Body -->
+    <main class="docs-content">
+      <!-- 01. Overview -->
+      <section class="docs-section" id="overview">
+        <span class="eyebrow">Documentation · gitai-assistant v0.1.4</span>
+        <h1>GitAI Complete Reference</h1>
+        <p style="font-size:1.08rem;color:var(--ink-2);max-width:64ch;">
+          Everything you need to install, configure, automate, and audit <strong>GitAI</strong> — an agentic natural-language Git and GitHub engine built on the <strong>Model Context Protocol (FastMCP)</strong>, <strong>LangChain (LCEL)</strong>, and <strong>Groq LPU inference</strong>.
+        </p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;">
+          <a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer" class="tag tag-vermilion" style="text-decoration:none;">Package: gitai-assistant ↗</a>
+          <span class="tag">CLI: gitai</span>
+          <span class="tag">Python &gt;= 3.10</span>
+          <span class="tag tag-ochre">License: MIT</span>
+          <span class="tag">BYOK Groq API</span>
+        </div>
+
+        <div class="callout" style="margin-top:20px;">
+          <strong>Available on PyPI</strong>
+          View releases, checksums, and package metadata at
+          <a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:600;color:var(--vermilion-dark);">https://pypi.org/project/gitai-assistant/</a>
+          — install with <code>pip install gitai-assistant</code>.
+        </div>
+
+        <div class="callout callout-ochre" style="margin-top:14px;">
+          <strong>Bring-Your-Own-Key (BYOK) Model</strong>
+          GitAI itself is completely free and open source. Users supply their own free Groq API key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:600;">console.groq.com/keys</a>. Authentication and local encrypted SQLite storage work out of the box with zero database setup.
+        </div>
+      </section>
+
+      <!-- 02. Installation -->
+      <section class="docs-section" id="installation">
+        <h2><span class="sec-num">01</span> Installation</h2>
+        <p>Requires <strong>Python 3.10+</strong> and <strong>Git</strong> installed on your system.</p>
+
+        <h3>From PyPI (Recommended)</h3>
+        <p>Official package page: <a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer" style="color:var(--vermilion-dark);text-decoration:underline;font-weight:600;">https://pypi.org/project/gitai-assistant/</a></p>
+        <div class="doc-code-wrap">
+          <div class="doc-code-head"><span>shell</span><button type="button" class="copy-icon-btn">Copy</button></div>
+          <pre><code>pip install gitai-assistant</code></pre>
+        </div>
+
+        <h3>Optional Extras (PostgreSQL &amp; Local ChromaDB RAG)</h3>
+        <p>By default, GitAI uses zero-dependency local SQLite and an in-memory 12-tool catalog. Install optional extras if you want PostgreSQL storage or local Ollama + ChromaDB vector search:</p>
+        <div class="doc-code-wrap">
+          <div class="doc-code-head"><span>shell</span><button type="button" class="copy-icon-btn">Copy</button></div>
+          <pre><code># Install PostgreSQL drivers (psycopg / psycopg2-binary)
+pip install "gitai-assistant[postgres]"
+
+# Install semantic tool retrieval (ChromaDB + Ollama embeddings)
+pip install "gitai-assistant[rag]"
+
+# Install both extras together
+pip install "gitai-assistant[postgres,rag]"</code></pre>
+        </div>
+
+        <h3>From GitHub or Local Source</h3>
+        <div class="doc-code-wrap">
+          <div class="doc-code-head"><span>shell</span><button type="button" class="copy-icon-btn">Copy</button></div>
+          <pre><code># Directly from GitHub
+pip install git+https://github.com/SakshamBansal753/gitai.git
+
+# Editable install for contributors
+git clone https://github.com/SakshamBansal753/gitai.git
+cd gitai
+cp .env.example .env
+pip install -e .</code></pre>
+        </div>
+      </section>
+
+      <!-- 03. Configuration -->
+      <section class="docs-section" id="configuration">
+        <h2><span class="sec-num">02</span> Configuration &amp; Groq Key Setup</h2>
+        <p>Generate a free API key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style="color:var(--vermilion-dark);text-decoration:underline;font-weight:600;">console.groq.com/keys</a>, then configure it using any of the methods below:</p>
+
+        <h3>Option A: Save via CLI (Persists to <code>~/.gitai/config.json</code>)</h3>
+        <div class="doc-code-wrap">
+          <div class="doc-code-head"><span>shell</span><button type="button" class="copy-icon-btn">Copy</button></div>
+          <pre><code>gitai --set-groq-key gsk_your_api_key_here</code></pre>
+        </div>
+
+        <h3>Option B: Environment Variable</h3>
+        <div class="doc-code-wrap">
+          <div class="doc-code-head"><span>bash / powershell</span><button type="button" class="copy-icon-btn">Copy</button></div>
+          <pre><code># Linux / macOS
+export GROQ_API_KEY="gsk_your_api_key_here"
+
+# Windows PowerShell
+$env:GROQ_API_KEY="gsk_your_api_key_here"</code></pre>
+        </div>
+
+        <h3>Option C: First-Run Interactive Prompt</h3>
+        <p>If no key is found when you run <code>gitai</code>, the CLI securely prompts for your Groq API key and saves it automatically to <code>~/.gitai/config.json</code>.</p>
+
+        <div class="callout">
+          <strong>Precedence Order (Important!)</strong>
+          <code>gitai/config.py</code> checks sources in this exact order: (1) local <code>.env</code> loaded into <code>os.environ</code>, (2) shell environment variable <code>GROQ_API_KEY</code>, and (3) <code>~/.gitai/config.json</code>. If a stale key lives in your current folder's <code>.env</code>, it will override <code>--set-groq-key</code>.
+        </div>
+      </section>
+
+      <!-- 04. Environment Variables -->
+      <section class="docs-section" id="env-vars">
+        <h2><span class="sec-num">03</span> Environment Variables Reference</h2>
+        <p>Every configuration constant exposed in <code>gitai/config.py</code> and documented in <code>.env.example</code>:</p>
+
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Variable</th>
+                <th>Scope</th>
+                <th>Default</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody id="docs-env-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 05. CLI Reference -->
+      <section class="docs-section" id="cli-reference">
+        <h2><span class="sec-num">04</span> CLI Reference</h2>
+        <p>Installing <code>gitai-assistant</code> registers the <code>gitai</code> console script entrypoint (<code>gitai.cli:run_cli</code>). If your Scripts folder is not on <code>PATH</code>, use <code>python -m gitai.cli</code> instead.</p>
+
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr><th>Command / Flag</th><th>Behavior</th></tr>
+            </thead>
+            <tbody id="docs-cli-body"></tbody>
+          </table>
+        </div>
+
+        <h3>Interactive REPL Session Commands</h3>
+        <p>While running <code>gitai</code> interactively, the following built-in commands execute locally without invoking the LLM:</p>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead><tr><th>Command</th><th>Aliases</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><code>whoami</code></td><td><code>user</code>, <code>profile</code></td><td>Displays the verified GitHub session table (username, name, email, public repos, Clerk ID, last login).</td></tr>
+              <tr><td><code>relogin</code></td><td><code>login</code></td><td>Launches a fresh browser Clerk OAuth sign-in flow to switch GitHub accounts.</td></tr>
+              <tr><td><code>logout</code></td><td><code>signout</code></td><td>Clears in-memory credentials and marks the session inactive in local SQLite.</td></tr>
+              <tr><td><code>exit</code></td><td><code>quit</code></td><td>Deactivates the active session and exits cleanly.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 06. Python SDK Reference -->
+      <section class="docs-section" id="sdk-reference">
+        <h2><span class="sec-num">05</span> Python SDK Reference</h2>
+        <p>Embed GitAI inside scripts, CI tools, or custom Python agents via <code>gitai.Client</code> (exported alongside <code>Orchestrator</code> and <code>__version__</code> from <code>gitai/__init__.py</code>).</p>
+
+        <h3>Synchronous &amp; Asynchronous Usage</h3>
+        <div class="doc-code-wrap">
+          <div class="doc-code-head"><span>python</span><button type="button" class="copy-icon-btn">Copy</button></div>
+          <pre><code>import asyncio
+import gitai
+
+# Optionally pass groq_api_key="gsk_..." (otherwise reads env / ~/.gitai/config.json)
+client = gitai.Client()
+
+# Synchronous execution
+payload = client.run("create repo service-auth at ./microservices")
+print(payload["response"])      # Human-readable markdown summary
+print(payload["decision"])      # {"tool": "create_repo", "server": "github_server", "arguments": {...}}
+print(payload["result"])        # Raw structured dict returned by FastMCP
+
+# Asynchronous execution
+async def run_async():
+    res = await client.arun("get status of repo service-auth")
+    print(res["response"])
+
+asyncio.run(run_async())</code></pre>
+        </div>
+
+        <h3>Response Dictionary Schema</h3>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead><tr><th>Key</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>decision</code></td><td><code>dict</code></td><td>Validated routing object containing <code>tool</code>, <code>server</code>, and normalized <code>arguments</code> (plus <code>error</code> or <code>raw</code> on failure).</td></tr>
+              <tr><td><code>result</code></td><td><code>dict</code></td><td>Structured JSON result returned directly by the executed FastMCP server tool.</td></tr>
+              <tr><td><code>response</code></td><td><code>str</code></td><td>Concise, formatted natural-language answer or markdown table with internal numeric IDs stripped.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 07. Complete 12-Tool MCP Reference -->
+      <section class="docs-section" id="tools-reference">
+        <h2><span class="sec-num">06</span> 12-Tool MCP Reference</h2>
+        <p>Complete schema reference for every <code>@mcp.tool()</code> registered across <code>gitai/git_server.py</code> (6 tools) and <code>gitai/github_server.py</code> (6 tools). Use the sidebar search box to filter tools instantly.</p>
+        <div class="doc-tool-list" id="docs-tool-list"></div>
+      </section>
+
+      <!-- 08. Architecture & Routing -->
+      <section class="docs-section" id="architecture">
+        <h2><span class="sec-num">07</span> Routing Engine &amp; Guardrails</h2>
+        <p>Every prompt runs through a deterministic multi-stage orchestration pipeline inside <code>gitai/orchestrator.py</code>:</p>
+
+        <h3>1. Conversational Query Condensing</h3>
+        <p>Follow-up prompts in REPL mode are rewritten into standalone queries using the last <strong>6 messages</strong> of chat history (<code>_condense()</code>), keeping tool routing stateless and accurate across multi-turn conversations.</p>
+
+        <h3>2. Hybrid Tool Context Retrieval</h3>
+        <p>If <code>CHROMA_DIR</code> exists and optional <code>langchain_chroma</code> / <code>langchain_ollama</code> packages are installed, GitAI performs semantic top-<em>k</em> retrieval (<code>RETRIEVAL_K = 3</code>) with <code>nomic-embed-text</code>. Otherwise, it seamlessly falls back to the built-in zero-dependency catalog in <code>gitai/tool_catalog.py</code>.</p>
+
+        <h3>3. Strict JSON Validation &amp; Normalization</h3>
+        <ul>
+          <li>System prompt enforces a single JSON object containing <code>tool</code>, <code>server</code>, and <code>arguments</code>.</li>
+          <li>Automatically normalizes stray <code>params</code> keys to <code>arguments</code>.</li>
+          <li>Strips <code>None</code> values before invoking MCP tools so default parameter signatures stay clean.</li>
+          <li>Rejects any tool name not present in <code>valid_tools</code>, blocking hallucinated tool dispatch.</li>
+        </ul>
+
+        <h3>4. Automatic 5-Model Groq LPU Failover</h3>
+        <p><code>_invoke_llm()</code> iterates sequentially through deduplicated candidate models whenever Groq returns <code>404</code>, <code>400</code>, <code>model_not_found</code>, <code>decommissioned</code>, or <code>not supported</code>:</p>
+        <div class="doc-code-wrap">
+          <div class="doc-code-head"><span>candidate_models order (gitai/orchestrator.py)</span><button type="button" class="copy-icon-btn">Copy</button></div>
+          <pre><code>1. config.GROQ_MODEL          # default: openai/gpt-oss-120b
+2. openai/gpt-oss-20b
+3. qwen/qwen3.8-27b
+4. llama-3.1-8b-instant
+5. llama-3.3-70b-versatile</code></pre>
+        </div>
+
+        <h3>5. 6-Stage Local Repository Path Cascade</h3>
+        <p><code>resolve_repo_path()</code> in <code>gitai/repo_registry.py</code> resolves friendly names deterministically without asking users for absolute paths:</p>
+        <ol>
+          <li>Current directory keywords (<code>.</code>, <code>current</code>, <code>here</code>, <code>this</code>).</li>
+          <li>Saved alias lookup in <code>~/.gitai/repo_registry.json</code> (if the path exists).</li>
+          <li>Direct existing filesystem directory path (auto-registers alias).</li>
+          <li><code>GITAI_WORKSPACE_DIR/&lt;name&gt;</code> (auto-registers alias).</li>
+          <li>Current working directory basename match when inside a <code>.git</code> repo.</li>
+          <li>Case-insensitive directory scan inside <code>GITAI_WORKSPACE_DIR</code>.</li>
+        </ol>
+      </section>
+
+      <!-- 09. Auth & Security Model -->
+      <section class="docs-section" id="security">
+        <h2><span class="sec-num">08</span> Authentication &amp; Security Model</h2>
+        <ul>
+          <li><strong>Zero Secret Keys in Client Code:</strong> Clerk browser login runs on <code>127.0.0.1:8787</code> (configurable via <code>AUTH_CALLBACK_PORT</code>). Once signed in, <code>gitai/auth.py</code> sends only a validated, URL-encoded <code>session_id</code> over HTTPS to the serverless Cloudflare Worker proxy (<code>/exchange</code>), which holds <code>CLERK_SECRET_KEY</code> encrypted on Cloudflare.</li>
+          <li><strong>SQL Injection Prevention:</strong> All queries in <code>gitai/database.py</code> use parameterized SQLAlchemy ORM bindings — zero raw string-interpolated SQL. <code>DATABASE_URL</code> schemes are strictly allowlisted.</li>
+          <li><strong>XSS, CSRF &amp; DNS Rebinding Defense:</strong> <code>gitai/signin_page.py</code> constructs dynamic UI with safe DOM nodes (<code>textContent</code>, zero <code>innerHTML</code>), escapes all HTML attributes, enforces per-session CSRF <code>state</code> nonces (<code>hmac.compare_digest</code>), validates <code>Host</code>/<code>Origin</code> headers, and sends <code>Content-Security-Policy</code>, <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, and <code>Cache-Control: no-store</code>.</li>
+          <li><strong>Path Traversal &amp; Git Argument Injection Defense:</strong> <code>gitai/security.py</code> enforces <code>safe_join_repo()</code> (blocks <code>../</code>, absolute paths, null bytes, and <code>.git/</code> writes), <code>validate_git_ref()</code> (blocks leading <code>-</code> options such as <code>--upload-pack</code>), and <code>validate_github_identifier()</code> across all 12 MCP tools.</li>
+          <li><strong>Token Protection &amp; Redaction:</strong> Stored OAuth tokens in <code>~/.gitai/gitai.db</code> use AES-128-CBC + HMAC-SHA256 (<code>cryptography.fernet</code>), clone credential injection is restricted to <code>https://github.com</code>, and error messages pass through <code>redact_secrets()</code> before reaching the terminal or LLM context.</li>
+          <li><strong>Website Hardening:</strong> Both <code>index.html</code> and <code>docs.html</code> ship strict CSP meta tags plus deployment header configs (<code>_headers</code> for Netlify/Cloudflare Pages and <code>vercel.json</code> for Vercel) with <code>frame-ancestors 'none'</code>, HSTS, COOP, CORP, and <code>Permissions-Policy</code>.</li>
+          <li><strong>Destructive Action Confirmation:</strong> <code>delete_repo</code> never deletes without <code>confirm=true</code>.</li>
+        </ul>
+      </section>
+
+      <!-- 10. Troubleshooting & FAQ -->
+      <section class="docs-section" id="faq">
+        <h2><span class="sec-num">09</span> Troubleshooting &amp; FAQ</h2>
+        <div class="faq-list" id="docs-faq-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom" style="padding-top:0;">
+        <span>MIT License © 2026 Saksham Bansal · <code>gitai-assistant v0.1.4</code></span>
+        <span style="display:flex;gap:18px;flex-wrap:wrap;">
+          <a href="index.html">Marketing Home</a>
+          <a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer">PyPI ↗</a>
+          <a href="https://github.com/SakshamBansal753/gitai" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

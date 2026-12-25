@@ -60,6 +60,10 @@ def set_groq_api_key(key: str):
         data["groq_api_key"] = clean_key
         with open(USER_CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
+        try:
+            os.chmod(USER_CONFIG_PATH, 0o600)
+        except Exception:
+            pass
     except Exception:
         pass
 

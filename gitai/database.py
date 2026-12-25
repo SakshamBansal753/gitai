@@ -29,8 +29,10 @@ from github import Github, Auth
 
 try:
     from . import config
+    from .security import validate_database_url
 except (ImportError, ValueError):
     import config
+    from security import validate_database_url
 
 Base = declarative_base()
 
@@ -124,9 +126,7 @@ _session_factory = None
 def get_engine():
     global _engine
     if _engine is None:
-        db_url = config.DATABASE_URL
-        if not db_url:
-            raise ValueError("DATABASE_URL is not set in environment or config.py")
+        db_url = validate_database_url(config.DATABASE_URL)
 
         # 1. Local SQLite database (Zero credentials, zero network, zero config)
         if db_url.startswith("sqlite:"):
@@ -137,6 +137,11 @@ def get_engine():
                 db_url,
                 connect_args={"check_same_thread": False},
             )
+            try:
+                if sqlite_file and os.path.exists(sqlite_file):
+                    os.chmod(sqlite_file, 0o600)
+            except Exception:
+                pass
             return _engine
 
         # 2. PostgreSQL database (for users who provide a custom DATABASE_URL)
@@ -176,8 +181,8 @@ def get_engine():
                 except Exception:
                     pass
 
-                # If local DNS could not resolve, use known Neon cluster fallback IP
-                if not ip and "neon.tech" in host:
+                # If local DNS could not resolve, use known Neon cluster fallback IP only for real *.neon.tech hosts
+                if not ip and (host == "neon.tech" or host.endswith(".neon.tech")):
                     ip = "52.14.39.200"
 
                 if ip:

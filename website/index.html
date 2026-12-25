@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitAI — Speak Git. Skip the flags.</title>
+  <meta name="description" content="GitAI (gitai-assistant) is an open-source natural language Git &amp; GitHub CLI and Python SDK powered by FastMCP, LangChain, and Groq LPU inference." />
+  <meta name="theme-color" content="#F6F3EE" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181614'/%3E%3Cpath d='M10 10v12M10 16h8a4 4 0 0 0 4-4v-2' stroke='%23F4F0E8' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='10' cy='10' r='2.5' fill='%23D94126'/%3E%3Ccircle cx='22' cy='10' r='2.5' fill='%23F4F0E8'/%3E%3Ccircle cx='10' cy='22' r='2.5' fill='%23F4F0E8'/%3E%3C/svg%3E" />
+
+  <!-- Distinctive Editorial Typography: Instrument Serif + Space Grotesk + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="site-nav" id="site-nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" aria-label="GitAI Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M6 6v12M6 12h8a4 4 0 0 0 4-4V6" stroke="#F4F0E8" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="6" cy="6" r="2.2" fill="#D94126" />
+            <circle cx="18" cy="6" r="2.2" fill="#F4F0E8" />
+            <circle cx="6" cy="18" r="2.2" fill="#F4F0E8" />
+          </svg>
+        </span>
+        <span>GitAI</span>
+        <span class="brand-version">v0.1.4</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#architecture">Architecture</a>
+        <a href="#tools">Tools</a>
+        <a href="#security">Security</a>
+        <a href="#sdk">SDK</a>
+        <a href="docs.html">Documentation</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="https://github.com/SakshamBansal753/gitai" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">GitHub</a>
+        <a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">PyPI ↗</a>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-drawer" aria-label="Mobile Navigation">
+    <a href="#architecture">Architecture</a>
+    <a href="#tools">Tools (12)</a>
+    <a href="#security">Security Model</a>
+    <a href="#sdk">Python SDK</a>
+    <a href="docs.html">Full Documentation →</a>
+    <a href="https://github.com/SakshamBansal753/gitai" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
+    <a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer">PyPI Package ↗</a>
+  </nav>
+
+  <main>
+    <!-- ================================================================
+         Hero Section
+         ================================================================ -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer" class="hero-badge hero-reveal">
+            <span class="hero-badge-dot">Live on PyPI</span>
+            <span>pypi.org/project/gitai-assistant · v0.1.4</span>
+          </a>
+
+          <h1 class="hero-title hero-reveal hero-reveal-d1">
+            Speak Git.
+            <span class="serif-line">Ship without flags.</span>
+          </h1>
+
+          <p class="hero-lead hero-reveal hero-reveal-d2">
+            An open-source CLI and Python SDK that turns plain English into deterministic Git and GitHub actions — isolated behind <strong>FastMCP stdio servers</strong>, routed by <strong>Groq LPU</strong> with strict allowlist guardrails, and backed by zero-secret authentication.
+          </p>
+
+          <div class="install-bar hero-reveal hero-reveal-d3">
+            <code><span class="prompt-sym">$</span>pip install gitai-assistant</code>
+            <button type="button" class="copy-icon-btn" data-copy="pip install gitai-assistant" data-copy-label="Install command">Copy</button>
+          </div>
+
+          <div class="hero-ctas hero-reveal hero-reveal-d4">
+            <a href="docs.html" class="btn btn-primary">Read Full Docs →</a>
+            <a href="#tools" class="btn btn-outline">Explore 12 Tools</a>
+            <a href="https://github.com/SakshamBansal753/gitai" target="_blank" rel="noopener noreferrer" class="btn btn-outline">View Source ↗</a>
+          </div>
+
+          <div class="hero-meta-row hero-reveal hero-reveal-d5">
+            <span><i class="hero-meta-dot"></i>Python 3.10+</span>
+            <span><i class="hero-meta-dot"></i>Bring Your Own Free Groq Key</span>
+            <span><i class="hero-meta-dot"></i>Zero Database Setup</span>
+          </div>
+        </div>
+
+        <!-- Interactive Live Terminal Simulator -->
+        <div class="hero-reveal hero-reveal-d3" aria-label="Interactive GitAI command simulator">
+          <div class="sim-card">
+            <div class="sim-topbar">
+              <div class="sim-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="sim-title">gitai · live pipeline preview</div>
+              <div class="sim-title" style="color:var(--vermilion);">MCP stdio</div>
+            </div>
+
+            <div class="sim-chips" id="sim-chips" role="tablist" aria-label="Sample commands"></div>
+
+            <div class="sim-body">
+              <div class="sim-prompt-line">
+                <span class="sim-prompt-user">you&gt;</span>
+                <span class="sim-prompt-text"><span id="sim-prompt-text"></span><span class="sim-caret" aria-hidden="true"></span></span>
+              </div>
+
+              <div class="sim-stages" aria-label="Execution stages">
+                <div class="sim-stage" data-stage="0">01 Condense</div>
+                <div class="sim-stage" data-stage="1">02 Allowlist</div>
+                <div class="sim-stage" data-stage="2">03 FastMCP</div>
+                <div class="sim-stage" data-stage="3">04 Format</div>
+              </div>
+
+              <div class="sim-json" id="sim-json">{}</div>
+
+              <div class="sim-output">
+                <div id="sim-output-text">Select a command above to trace the GitAI execution pipeline.</div>
+                <div class="sim-output-meta">
+                  <span id="sim-output-meta">Groq LPU · FastMCP stdio</span>
+                  <span>AES-128 Fernet · OK</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sim-footer">
+              <span>Click any command pill to simulate</span>
+              <span>Simulated preview · real schemas</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         Infinite Marquee Strip
+         ================================================================ -->
+    <div class="marquee-band" aria-hidden="true">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span class="marquee-item">FastMCP Stdio Transport <span class="sep">✦</span></span>
+          <span class="marquee-item">create_repo() <span class="sep">✦</span></span>
+          <span class="marquee-item">Groq 5-Model Failover <span class="sep">✦</span></span>
+          <span class="marquee-item">Cloudflare Worker Edge Proxy <span class="sep">✦</span></span>
+          <span class="marquee-item">AES-128 Fernet SQLite <span class="sep">✦</span></span>
+          <span class="marquee-item">merge_branch() <span class="sep">✦</span></span>
+          <span class="marquee-item">LangChain LCEL <span class="sep">✦</span></span>
+          <span class="marquee-item">ChromaDB Optional RAG <span class="sep">✦</span></span>
+          <span class="marquee-item">6-Stage Path Cascade <span class="sep">✦</span></span>
+          <span class="marquee-item">delete_repo confirm=true <span class="sep">✦</span></span>
+        </div>
+        <div class="marquee-group">
+          <span class="marquee-item">FastMCP Stdio Transport <span class="sep">✦</span></span>
+          <span class="marquee-item">create_repo() <span class="sep">✦</span></span>
+          <span class="marquee-item">Groq 5-Model Failover <span class="sep">✦</span></span>
+          <span class="marquee-item">Cloudflare Worker Edge Proxy <span class="sep">✦</span></span>
+          <span class="marquee-item">AES-128 Fernet SQLite <span class="sep">✦</span></span>
+          <span class="marquee-item">merge_branch() <span class="sep">✦</span></span>
+          <span class="marquee-item">LangChain LCEL <span class="sep">✦</span></span>
+          <span class="marquee-item">ChromaDB Optional RAG <span class="sep">✦</span></span>
+          <span class="marquee-item">6-Stage Path Cascade <span class="sep">✦</span></span>
+          <span class="marquee-item">delete_repo confirm=true <span class="sep">✦</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         Key Spec Metrics Strip
+         ================================================================ -->
+    <section class="metrics-band" aria-label="Package specifications">
+      <div class="container metrics-grid">
+        <div class="metric-cell reveal">
+          <div class="metric-num" data-count-to="12">12</div>
+          <div class="metric-label">MCP Tools</div>
+          <div class="metric-sub">6 Git · 6 GitHub REST</div>
+        </div>
+        <div class="metric-cell reveal">
+          <div class="metric-num" data-count-to="2">2</div>
+          <div class="metric-label">Isolated Servers</div>
+          <div class="metric-sub">git_server · github_server</div>
+        </div>
+        <div class="metric-cell reveal">
+          <div class="metric-num" data-count-to="5">5</div>
+          <div class="metric-label">Failover Models</div>
+          <div class="metric-sub">Automatic Groq cascade</div>
+        </div>
+        <div class="metric-cell reveal">
+          <div class="metric-num" data-count-to="6">6</div>
+          <div class="metric-label">Path Resolution Tiers</div>
+          <div class="metric-sub">repo_registry.py lookup</div>
+        </div>
+        <div class="metric-cell reveal">
+          <div class="metric-num" data-count-to="0">0</div>
+          <div class="metric-label">Exposed Secrets</div>
+          <div class="metric-sub">Zero sk_ keys in package</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         Why GitAI (3 Editorial Pillars)
+         ================================================================ -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <span class="eyebrow">Design Philosophy</span>
+            <h2 class="section-heading">Built like a <em>precision instrument</em>, not a fragile wrapper.</h2>
+          </div>
+          <p class="section-lead" style="margin:0;max-width:42ch;">
+            No raw LLM-to-bash eval. Every natural language prompt is validated against explicit schemas before touching your filesystem or GitHub account.
+          </p>
+        </div>
+
+        <div class="pillars-grid reveal">
+          <article class="pillar-card">
+            <div class="pillar-index"><span>01 / GUARDRAILS</span><span>JSON</span></div>
+            <div class="pillar-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </div>
+            <h3>Strict Allowlist Routing</h3>
+            <p>The orchestrator enforces single-object JSON output, normalizes <code>params</code> to <code>arguments</code>, strips null values, and blocks any tool not present in the retrieved allowlist.</p>
+            <div class="pillar-tags">
+              <span class="tag tag-vermilion">valid_tools check</span>
+              <span class="tag">confirm=true gate</span>
+            </div>
+          </article>
+
+          <article class="pillar-card">
+            <div class="pillar-index"><span>02 / ISOLATION</span><span>MCP</span></div>
+            <div class="pillar-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+                <path d="M10 6.5h4M17.5 10v4M6.5 10v7.5h7.5" />
+              </svg>
+            </div>
+            <h3>Stdio Subprocess Servers</h3>
+            <p>Local Git actions and remote GitHub API calls live in independent FastMCP processes communicating over <code>PythonStdioTransport</code> — keeping every tool reusable by external MCP clients.</p>
+            <div class="pillar-tags">
+              <span class="tag tag-ochre">GitPython</span>
+              <span class="tag">PyGithub</span>
+            </div>
+          </article>
+
+          <article class="pillar-card">
+            <div class="pillar-index"><span>03 / PORTABILITY</span><span>LOCAL</span></div>
+            <div class="pillar-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+              </svg>
+            </div>
+            <h3>Zero-Config Local First</h3>
+            <p>Ships with an in-memory 12-tool catalog and encrypted local SQLite storage out of the box. Add optional <code>[postgres,rag]</code> extras only when you want PostgreSQL or ChromaDB embeddings.</p>
+            <div class="pillar-tags">
+              <span class="tag">SQLite default</span>
+              <span class="tag">Ollama optional</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         Interactive Request Lifecycle & Architecture Explorer
+         ================================================================ -->
+    <section class="section section-tint" id="architecture">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <span class="eyebrow">System Architecture</span>
+            <h2 class="section-heading">Trace all <em>seven stages</em> of every command.</h2>
+          </div>
+          <a href="docs.html#architecture" class="btn btn-outline btn-sm">Architecture Deep Dive →</a>
+        </div>
+
+        <div class="arch-layout reveal">
+          <div class="arch-steps" id="arch-steps" role="tablist" aria-label="Request lifecycle stages"></div>
+
+          <div class="arch-detail-panel">
+            <!-- Bespoke Warm Charcoal + Vermilion Animated Architecture Diagram -->
+            <svg class="arch-diagram-svg" viewBox="0 0 520 190" role="img" aria-label="GitAI Request Flow Diagram">
+              <!-- Connecting flow lines -->
+              <line x1="78" y1="52" x2="128" y2="52" stroke="#D94126" stroke-width="1.8" class="arch-flow-line" />
+              <line x1="218" y1="52" x2="268" y2="52" stroke="#D94126" stroke-width="1.8" class="arch-flow-line" />
+              <line x1="358" y1="52" x2="408" y2="52" stroke="#B57718" stroke-width="1.8" class="arch-flow-line" />
+              <line x1="173" y1="74" x2="173" y2="120" stroke="#D94126" stroke-width="1.8" class="arch-flow-line" />
+              <line x1="218" y1="142" x2="268" y2="142" stroke="#D94126" stroke-width="1.8" class="arch-flow-line" />
+              <line x1="358" y1="142" x2="408" y2="142" stroke="#D94126" stroke-width="1.8" class="arch-flow-line" />
+
+              <!-- Row 1: User -> CLI/SDK -> Worker Auth -> Encrypted SQLite -->
+              <g class="arch-node" data-arch-node="user">
+                <rect x="14" y="30" width="64" height="44" rx="5" fill="#23201D" stroke="#443D36" stroke-width="1.5" />
+                <text x="46" y="56" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#C9C0B4">User</text>
+              </g>
+              <g class="arch-node" data-arch-node="cli">
+                <rect x="128" y="30" width="90" height="44" rx="5" fill="#23201D" stroke="#443D36" stroke-width="1.5" />
+                <text x="173" y="50" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#C9C0B4">CLI / SDK</text>
+                <text x="173" y="64" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#9A9084">gitai.Client</text>
+              </g>
+              <g class="arch-node" data-arch-node="auth">
+                <rect x="268" y="30" width="90" height="44" rx="5" fill="#23201D" stroke="#443D36" stroke-width="1.5" />
+                <text x="313" y="50" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#C9C0B4">CF Worker</text>
+                <text x="313" y="64" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#9A9084">Clerk OAuth2</text>
+              </g>
+              <g class="arch-node" data-arch-node="db">
+                <rect x="408" y="30" width="98" height="44" rx="5" fill="#23201D" stroke="#443D36" stroke-width="1.5" />
+                <text x="457" y="50" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#C9C0B4">SQLite DB</text>
+                <text x="457" y="64" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#9A9084">AES Fernet</text>
+              </g>
+
+              <!-- Row 2: Orchestrator -> Groq Router -> FastMCP Servers -->
+              <g class="arch-node" data-arch-node="orch">
+                <rect x="128" y="120" width="90" height="44" rx="5" fill="#23201D" stroke="#443D36" stroke-width="1.5" />
+                <text x="173" y="140" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#C9C0B4">Orchestrator</text>
+                <text x="173" y="154" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#9A9084">LCEL + Guard</text>
+              </g>
+              <g class="arch-node" data-arch-node="groq">
+                <rect x="268" y="120" width="90" height="44" rx="5" fill="#23201D" stroke="#443D36" stroke-width="1.5" />
+                <text x="313" y="140" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#C9C0B4">Groq LPU</text>
+                <text x="313" y="154" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#9A9084">5-Model Chain</text>
+              </g>
+              <g class="arch-node" data-arch-node="mcp">
+                <rect x="408" y="120" width="98" height="44" rx="5" fill="#23201D" stroke="#443D36" stroke-width="1.5" />
+                <text x="457" y="140" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#C9C0B4">FastMCP</text>
+                <text x="457" y="154" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#9A9084">12 stdio tools</text>
+              </g>
+            </svg>
+
+            <div>
+              <div class="arch-detail-meta">
+                <span id="arch-detail-tag">Stage 01 · Entrypoint</span>
+                <span id="arch-detail-file" style="color:var(--chalk-muted);text-transform:none;letter-spacing:0;">gitai/cli.py</span>
+              </div>
+              <h3 class="arch-detail-title" id="arch-detail-title">CLI / Python SDK Invocation</h3>
+              <p class="arch-detail-desc" id="arch-detail-desc"></p>
+              <ul class="arch-detail-bullets" id="arch-detail-bullets"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         Interactive 12-Tool Reference Explorer
+         ================================================================ -->
+    <section class="section" id="tools">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <span class="eyebrow">Capabilities Matrix</span>
+            <h2 class="section-heading">Twelve <em>deterministic tools</em> across two MCP servers.</h2>
+          </div>
+          <a href="docs.html#tools-reference" class="btn btn-outline btn-sm">Full Parameter Schemas →</a>
+        </div>
+
+        <div class="tool-controls reveal">
+          <div class="filter-tabs" role="tablist" aria-label="Filter tools by server">
+            <button type="button" class="filter-tab active" data-server-filter="all">All (12)</button>
+            <button type="button" class="filter-tab" data-server-filter="git_server">git_server (6)</button>
+            <button type="button" class="filter-tab" data-server-filter="github_server">github_server (6)</button>
+          </div>
+
+          <label class="search-box" aria-label="Search tools">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="search" id="tool-search" placeholder="Search tools, params, or phrases..." />
+          </label>
+        </div>
+
+        <div class="tools-grid reveal" id="tools-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         Zero-Secret Security Model (Warm Charcoal Contrast Band)
+         ================================================================ -->
+    <section class="section section-dark" id="security">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <span class="eyebrow eyebrow-dark">Security Architecture</span>
+            <h2 class="section-heading">Hardened for <em>open source</em> from day one.</h2>
+          </div>
+          <p class="section-lead" style="margin:0;max-width:44ch;">
+            No database passwords. No backend secret keys. No plaintext OAuth JSON files sitting on your filesystem.
+          </p>
+        </div>
+
+        <div class="security-grid reveal">
+          <div class="security-cards">
+            <div class="sec-card">
+              <div class="sec-card-num">01 · EDGE PROXY</div>
+              <h3>Cloudflare Worker Auth</h3>
+              <p>Clerk backend session exchange runs on a serverless edge worker, keeping secret keys completely out of GitHub and PyPI wheels.</p>
+            </div>
+            <div class="sec-card">
+              <div class="sec-card-num">02 · AT REST</div>
+              <h3>AES-128 Fernet SQLite</h3>
+              <p>OAuth access tokens written to <code>~/.gitai/gitai.db</code> are encrypted with AES-128-CBC + HMAC-SHA256 before persistence.</p>
+            </div>
+            <div class="sec-card">
+              <div class="sec-card-num">03 · IN MEMORY</div>
+              <h3>Scoped Stdio Injection</h3>
+              <p>Session credentials stay in process memory and pass to child MCP servers only through explicit subprocess environment mapping.</p>
+            </div>
+            <div class="sec-card">
+              <div class="sec-card-num">04 · SAFETY GATE</div>
+              <h3>Confirmed Deletion</h3>
+              <p>Destructive actions like <code>delete_repo</code> return <code>confirmation_required</code> unless <code>confirm=true</code> is explicitly passed.</p>
+            </div>
+          </div>
+
+          <div class="compare-box">
+            <div class="compare-toggle" role="tablist" aria-label="Security comparison">
+              <button type="button" class="compare-btn active" data-compare="gitai">GitAI v0.1.4</button>
+              <button type="button" class="compare-btn" data-compare="typical">Typical AI CLI</button>
+            </div>
+            <div class="compare-list" id="compare-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         Resilient 5-Model Failover + Code Switcher
+         ================================================================ -->
+    <section class="section" id="sdk">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <span class="eyebrow">Resilience &amp; Developer Experience</span>
+            <h2 class="section-heading">Drop into <em>Python</em> or your shell in seconds.</h2>
+          </div>
+        </div>
+
+        <!-- 5-Model Failover Visualizer -->
+        <div class="failover-band reveal" style="margin-bottom:32px;">
+          <div class="failover-top">
+            <div>
+              <span class="eyebrow" style="margin-bottom:6px;">Groq LPU Inference Chain</span>
+              <h3 style="margin:4px 0 0;font-size:1.25rem;letter-spacing:-0.02em;">Automatic 5-Model Failover</h3>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm" id="simulate-failover-btn">Simulate 404 Failover</button>
+          </div>
+          <div class="failover-chain" id="failover-chain"></div>
+          <div class="failover-log" id="failover-log">Primary model healthy — click "Simulate 404 Failover" to watch orchestrator.py recover automatically.</div>
+        </div>
+
+        <!-- Tabbed Code Switcher -->
+        <div class="code-window reveal">
+          <div class="code-tabs">
+            <div class="code-tab-group" id="code-tab-group" role="tablist" aria-label="Code examples"></div>
+            <button type="button" class="copy-icon-btn" id="code-switcher-copy">Copy snippet</button>
+          </div>
+          <pre class="code-pre" id="code-switcher-pre"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         Final Vermilion Editorial CTA Band
+         ================================================================ -->
+    <section class="cta-band">
+      <div class="container cta-inner reveal">
+        <h2 class="cta-title">Stop memorizing flags.<br />Start shipping faster.</h2>
+        <p class="cta-sub">
+          Free, MIT-licensed, and live on PyPI. Install <strong>gitai-assistant</strong> in one command, plug in your free Groq API key, and inspect the full documentation.
+        </p>
+        <div class="cta-actions">
+          <button type="button" class="btn btn-ivory" data-copy="pip install gitai-assistant" data-copy-label="Install command">$ pip install gitai-assistant</button>
+          <a href="docs.html" class="btn btn-ghost-ivory">Open Documentation →</a>
+          <a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer" class="btn btn-ghost-ivory">PyPI Package ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="index.html" class="brand" style="color:var(--chalk);margin-bottom:12px;">
+            <span class="brand-mark" style="background:var(--vermilion);" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M6 6v12M6 12h8a4 4 0 0 0 4-4V6" stroke="#FCFBF8" stroke-width="2.2" stroke-linecap="round" />
+                <circle cx="6" cy="6" r="2.2" fill="#181614" />
+                <circle cx="18" cy="6" r="2.2" fill="#FCFBF8" />
+                <circle cx="6" cy="18" r="2.2" fill="#FCFBF8" />
+              </svg>
+            </span>
+            <span>GitAI</span>
+          </a>
+          <p style="font-size:0.88rem;color:var(--chalk-muted);max-width:34ch;margin:10px 0 0;">
+            Natural-language Git &amp; GitHub engine built on FastMCP, LangChain, and Groq LPU inference.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Documentation</h4>
+          <ul>
+            <li><a href="docs.html#installation">Installation</a></li>
+            <li><a href="docs.html#configuration">Configuration</a></li>
+            <li><a href="docs.html#cli-reference">CLI Reference</a></li>
+            <li><a href="docs.html#sdk-reference">Python SDK</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Deep Dives</h4>
+          <ul>
+            <li><a href="docs.html#tools-reference">12-Tool Reference</a></li>
+            <li><a href="docs.html#architecture">Routing &amp; Guardrails</a></li>
+            <li><a href="docs.html#security">Security Model</a></li>
+            <li><a href="docs.html#faq">Troubleshooting</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Project</h4>
+          <ul>
+            <li><a href="https://pypi.org/project/gitai-assistant/" target="_blank" rel="noopener noreferrer">PyPI (v0.1.4) ↗</a></li>
+            <li><a href="https://github.com/SakshamBansal753/gitai" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a></li>
+            <li><a href="https://github.com/SakshamBansal753/gitai/issues" target="_blank" rel="noopener noreferrer">Report an Issue ↗</a></li>
+            <li><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Free Groq API Key ↗</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>MIT License © 2026 Saksham Bansal</span>
+        <span>Package: <code>gitai-assistant</code> · Command: <code>gitai</code></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

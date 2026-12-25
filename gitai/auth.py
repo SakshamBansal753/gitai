@@ -14,17 +14,24 @@ Handles GitAI's login flow via Clerk using the officially supported approach:
 7. Session state is kept securely in-memory and in PostgreSQL — NO auth JSON files on disk.
 """
 
+import hmac
 import json
 import os
+import secrets
 import threading
 import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 try:
     from . import config
     from .signin_page import build_signin_html
+    from .security import (
+        redact_secrets,
+        validate_https_url,
+        validate_session_id,
+    )
     from .database import (
         save_or_update_user,
         get_active_github_token,
@@ -35,6 +42,11 @@ try:
 except (ImportError, ValueError):
     import config
     from signin_page import build_signin_html
+    from security import (
+        redact_secrets,
+        validate_https_url,
+        validate_session_id,
+    )
     from database import (
         save_or_update_user,
         get_active_github_token,
@@ -45,7 +57,7 @@ except (ImportError, ValueError):
 
 # In-memory session store (no credentials written to disk)
 _current_session: dict = {}
-_captured = {"session_id": None}
+_captured = {"session_id": None, "csrf_nonce": None}
 
 
 def _frontend_api_domain() -> str:
@@ -58,31 +70,88 @@ def _frontend_api_domain() -> str:
 
 
 class _AuthHTTPHandler(BaseHTTPRequestHandler):
+    def _send_security_headers(self, content_type: str):
+        self.send_header("Content-Type", content_type)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cache-Control", "no-store, max-age=0")
+        self.send_header("Pragma", "no-cache")
+
+    def _is_valid_host(self) -> bool:
+        host = (self.headers.get("Host") or "").strip().lower()
+        port = config.AUTH_CALLBACK_PORT
+        return host in {f"127.0.0.1:{port}", f"localhost:{port}"}
+
     def do_GET(self):
+        # Defend against DNS rebinding attacks
+        if not self._is_valid_host():
+            self.send_response(403)
+            self._send_security_headers("application/json")
+            self.end_headers()
+            self.wfile.write(b'{"status": "error", "message": "Invalid Host header"}')
+            return
+
         parsed = urlparse(self.path)
 
         if parsed.path == "/":
+            frontend_api = _frontend_api_domain()
             html = build_signin_html(
                 publishable_key=config.CLERK_PUBLISHABLE_KEY,
-                frontend_api=_frontend_api_domain(),
+                frontend_api=frontend_api,
+                csrf_nonce=_captured.get("csrf_nonce") or "",
             )
             self.send_response(200)
-            self.send_header("Content-type", "text/html")
+            self._send_security_headers("text/html; charset=utf-8")
+            self.send_header(
+                "Content-Security-Policy",
+                "frame-ancestors 'none'; object-src 'none'; base-uri 'self';",
+            )
             self.end_headers()
             self.wfile.write(html.encode("utf-8"))
 
         elif parsed.path == "/capture":
             query = parse_qs(parsed.query)
             session_id = query.get("session_id", [None])[0]
-            _captured["session_id"] = session_id
+            state = query.get("state", [None])[0]
+            expected_nonce = _captured.get("csrf_nonce")
+
+            # Verify CSRF nonce and reject cross-origin requests
+            origin = self.headers.get("Origin")
+            port = config.AUTH_CALLBACK_PORT
+            if origin and origin.lower() not in {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}:
+                self.send_response(403)
+                self._send_security_headers("application/json")
+                self.end_headers()
+                self.wfile.write(b'{"status": "error", "message": "Cross-origin capture rejected"}')
+                return
+
+            if not expected_nonce or not state or not hmac.compare_digest(state, expected_nonce):
+                self.send_response(403)
+                self._send_security_headers("application/json")
+                self.end_headers()
+                self.wfile.write(b'{"status": "error", "message": "Invalid CSRF state"}')
+                return
+
+            try:
+                validated_session_id = validate_session_id(session_id)
+            except ValueError:
+                self.send_response(400)
+                self._send_security_headers("application/json")
+                self.end_headers()
+                self.wfile.write(b'{"status": "error", "message": "Invalid session_id"}')
+                return
+
+            _captured["session_id"] = validated_session_id
 
             self.send_response(200)
-            self.send_header("Content-type", "application/json")
+            self._send_security_headers("application/json")
             self.end_headers()
             self.wfile.write(b'{"status": "ok"}')
 
         else:
             self.send_response(404)
+            self._send_security_headers("text/plain; charset=utf-8")
             self.end_headers()
 
     def log_message(self, format, *args):
@@ -90,7 +159,7 @@ class _AuthHTTPHandler(BaseHTTPRequestHandler):
 
 
 def _run_server_until_captured():
-    server = HTTPServer(("localhost", config.AUTH_CALLBACK_PORT), _AuthHTTPHandler)
+    server = HTTPServer(("127.0.0.1", config.AUTH_CALLBACK_PORT), _AuthHTTPHandler)
     server.timeout = 5
     import time
     deadline = time.time() + 180
@@ -104,11 +173,12 @@ def login(force_relogin: bool = False) -> dict:
     - Opens local sign-in page via Clerk
     - Obtains Clerk session & GitHub OAuth token
     - Retrieves GitHub account profile details
-    - Saves user session & GitHub profile into PostgreSQL database
+    - Saves user session & GitHub profile into local encrypted SQLite database
     - Verifies the database record
     - Keeps session strictly in-memory and inherited process environment (ZERO disk files)
     """
     _captured["session_id"] = None
+    _captured["csrf_nonce"] = secrets.token_urlsafe(32)
 
     server_thread = threading.Thread(target=_run_server_until_captured)
     server_thread.start()
@@ -121,11 +191,14 @@ def login(force_relogin: bool = False) -> dict:
     server_thread.join(timeout=185)
 
     session_id = _captured["session_id"]
+    _captured["csrf_nonce"] = None
     if not session_id:
         return {"status": "error", "message": "Login timed out or was cancelled."}
 
     try:
-        proxy_url = f"{config.CLERK_AUTH_PROXY_URL.rstrip('/')}/exchange?session_id={session_id}"
+        safe_session_id = validate_session_id(session_id)
+        safe_base = validate_https_url(config.CLERK_AUTH_PROXY_URL.rstrip("/"), allow_localhost=True)
+        proxy_url = f"{safe_base}/exchange?session_id={quote(safe_session_id, safe='')}"
         req = urllib.request.Request(
             proxy_url,
             headers={
@@ -137,7 +210,7 @@ def login(force_relogin: bool = False) -> dict:
             data = json.loads(resp.read().decode("utf-8"))
 
         if data.get("status") != "success":
-            err_msg = data.get("message", "Unknown error from auth proxy")
+            err_msg = redact_secrets(data.get("message", "Unknown error from auth proxy"))
             return {"status": "error", "message": f"Auth proxy error: {err_msg}"}
 
         user_id = data.get("user_id")
@@ -146,7 +219,7 @@ def login(force_relogin: bool = False) -> dict:
         if not user_id or not github_token:
             return {"status": "error", "message": "Incomplete authentication credentials received from auth proxy."}
     except Exception as e:
-        return {"status": "error", "message": f"Failed to retrieve GitHub credentials via auth proxy: {e}"}
+        return {"status": "error", "message": f"Failed to retrieve GitHub credentials via auth proxy: {redact_secrets(e)}"}
 
     # Fetch GitHub account details
     github_details = None

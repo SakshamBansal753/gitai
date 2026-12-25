@@ -14,10 +14,12 @@ try:
     from .repo_registry import register_repo
     from . import config
     from .github_auth import get_token, get_authed_clone_url
+    from .security import redact_secrets, validate_github_identifier
 except (ImportError, ValueError):
     from repo_registry import register_repo
     import config
     from github_auth import get_token, get_authed_clone_url
+    from security import redact_secrets, validate_github_identifier
 
 mcp = FastMCP("github_server")
 
@@ -41,6 +43,7 @@ def create_repo(repo_name: str, private: bool = False, description: str = "", lo
     """Create a new GitHub repository, clone it locally into the user's environment,
     and register it so it can be referenced by name in future commands."""
     try:
+        repo_name = validate_github_identifier(repo_name, "repo_name")
         gh = _get_authed_client()
         user = gh.get_user()
         gh_repo = user.create_repo(name=repo_name, private=private, description=description, auto_init=True)
@@ -71,7 +74,7 @@ def create_repo(repo_name: str, private: bool = False, description: str = "", lo
     except PermissionError as e:
         return {"status": "error", "message": str(e)}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 @mcp.tool()
@@ -87,26 +90,30 @@ def search_repo(query: str, language: str = "") -> dict:
         ]
         return {"status": "success", "results": repos}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 @mcp.tool()
 def search_user_repo(username: str, query: str = "") -> dict:
     """Search repositories belonging to a specific GitHub user."""
     try:
+        username = validate_github_identifier(username, "username")
         q = f"user:{username} {query}".strip()
         gh = _get_client()
         results = gh.search_repositories(query=q)
         repos = [{"full_name": r.full_name, "url": r.html_url} for r in results[:10]]
         return {"status": "success", "results": repos}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 @mcp.tool()
 def create_issue(repo_name: str, title: str, body: str = "", owner: str = "") -> dict:
     """Create an issue on a GitHub repository."""
     try:
+        repo_name = validate_github_identifier(repo_name, "repo_name")
+        if owner:
+            owner = validate_github_identifier(owner, "owner")
         gh = _get_authed_client()
         if owner:
             full_name = f"{owner}/{repo_name}"
@@ -127,7 +134,7 @@ def create_issue(repo_name: str, title: str, body: str = "", owner: str = "") ->
     except PermissionError as e:
         return {"status": "error", "message": str(e)}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 @mcp.tool()
@@ -145,13 +152,16 @@ def list_my_repos(query: str = "") -> dict:
     except PermissionError as e:
         return {"status": "error", "message": str(e)}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 @mcp.tool()
 def delete_repo(repo_name: str, confirm: bool = False, owner: str = "") -> dict:
     """Permanently delete a GitHub repository. THIS CANNOT BE UNDONE."""
     try:
+        repo_name = validate_github_identifier(repo_name, "repo_name")
+        if owner:
+            owner = validate_github_identifier(owner, "owner")
         gh = _get_authed_client()
 
         if not confirm:
@@ -179,7 +189,7 @@ def delete_repo(repo_name: str, confirm: bool = False, owner: str = "") -> dict:
     except PermissionError as e:
         return {"status": "error", "message": str(e)}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": redact_secrets(e, [get_token()])}
 
 
 if __name__ == "__main__":
